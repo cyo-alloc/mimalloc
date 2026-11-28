@@ -67,8 +67,11 @@ fn main() {
     // from Cargo features, so no dependency can change it for the application.
     let debug = build_env_level("MI_DEBUG", 3).unwrap_or(0);
     build.define("MI_DEBUG", debug.to_string().as_str());
-    if let Some(secure) = build_env_level("MI_SECURE", 4) {
+    if let Some(secure) = build_env_level("MI_SECURE", 5) {
         build.define("MI_SECURE", secure.to_string().as_str());
+    }
+    if let Some(secure_env) = build_env_level("MI_SECURE_ENV", 1) {
+        build.define("MI_SECURE_ENV", secure_env.to_string().as_str());
     }
     if build_env_level("MI_NO_THP", 1) == Some(1) {
         build.define("MI_NO_THP", "1");

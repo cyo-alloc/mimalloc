@@ -2,6 +2,25 @@
 
 Before 0.1, any release can break the API.
 
+## Unreleased
+
+### Changed
+
+- mimalloc v3.7.1, from v3.6.1.
+- `MI_SECURE` levels mean what mimalloc v3.7 defines: level 1 now encodes free lists, and level 4 adds padding to each block. The table in the cyo-mimalloc documentation lists each level.
+- A build with `MI_SECURE` at 1 or higher now ignores most `MIMALLOC_*` environment variables, as mimalloc v3.7 does. Set `MI_SECURE_ENV=0` to read them.
+- A setuid or setgid process on Unix now ignores all `MIMALLOC_*` environment variables.
+
+### Added
+
+- `MI_SECURE=5`, mimalloc's `FULL` level, which adds a guard page after each mimalloc page.
+- Build variable `MI_SECURE_ENV`, which decides whether mimalloc reads `MIMALLOC_*` environment variables.
+- New variant `mi_option_mte` of `mi_option_t` in cyo-mimalloc-sys.
+
+### Removed
+
+- Variant `mi_option_unsafe_guarded_precise` of `mi_option_t` in cyo-mimalloc-sys. mimalloc v3.7 deprecated the option, and it has no effect.
+
 ## 0.0.2 - 2026-11-28
 
 ### Changed
