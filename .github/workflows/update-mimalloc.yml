@@ -96,9 +96,9 @@ jobs:
           path: ${{ runner.temp }}/pr/body.md
           retention-days: 1
 
-  # Opens or updates the PR and starts CI on it. It can write to the
-  # repository, so it never runs upstream code: it only moves the submodule
-  # pointer.
+  # Opens the PR and starts CI on it, unless an update PR is already open. It
+  # can write to the repository, so it never runs upstream code: it only moves
+  # the submodule pointer.
   pr:
     needs: check
     if: needs.check.outputs.changed == 'true'
@@ -123,28 +123,23 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
           SHA: ${{ needs.check.outputs.sha }}
           BASE: ${{ github.event.repository.default_branch }}
-        run: |
-          [[ $TAG =~ ^v3\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected tag: $TAG" >&2; exit 1; }
-          [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "unexpected sha: $SHA" >&2; exit 1; }
+        run: scripts/open-mimalloc-update-pr.sh "$RUNNER_TEMP/pr/body.md"
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git update-index --cacheinfo "160000,$SHA,$SUBMODULE"
-          git commit -m "Update mimalloc to $TAG"
+  # Runs when this run failed, and disables the workflow after three failed
+  # runs in a row, so that a broken update does not fail every day.
+  stop-after-failures:
+    needs: [check, pr]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-          gh auth setup-git
-          git push --force origin "HEAD:refs/heads/$BRANCH"
-
-          title="Update mimalloc to $TAG"
-          body="$RUNNER_TEMP/pr/body.md"
-          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
-          if [ -n "$number" ]; then
-            gh pr edit "$number" --title "$title" --body-file "$body"
-          elif ! gh pr create --base "$BASE" --head "$BRANCH" --title "$title" --body-file "$body"; then
-            # Without a PR the branch is useless; don't leave it behind.
-            git push origin --delete "$BRANCH"
-            exit 1
-          fi
-
-          # A PR opened with GITHUB_TOKEN does not trigger CI by itself.
-          gh workflow run ci.yml --ref "$BRANCH"
+      - name: Disable this workflow after 3 failures in a row
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/stop-update-after-failures.sh
