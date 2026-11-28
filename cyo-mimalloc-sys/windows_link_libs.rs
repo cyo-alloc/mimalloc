@@ -9,10 +9,13 @@
 /// `prim/windows/prim.c`, which only MSVC reads. Without these libraries, the
 /// final link of a binary that uses this crate fails with unresolved externals.
 ///
-/// A desktop build calls advapi32 for large pages and for `RtlGenRandom`. A
-/// UWP or Xbox build calls `BCryptGenRandom` from bcrypt instead. The linker
-/// adds no import of a library whose functions the binary does not call, so
-/// linking bcrypt costs a desktop binary nothing.
+/// A desktop build calls advapi32 for large pages and for `RtlGenRandom`.
+/// mimalloc calls `BCryptGenRandom` from bcrypt instead only when `WINAPI_FAMILY`
+/// selects an app partition, as for UWP or Xbox. Neither `cc` nor the Windows
+/// SDK sets that by default, even for a `*-uwp-windows-*` target, so it takes a
+/// `-DWINAPI_FAMILY=...` in `CFLAGS`. The linker adds no import of a library
+/// whose functions the binary does not call, so linking bcrypt costs a desktop
+/// binary nothing.
 #[allow(dead_code)]
 const WINDOWS_LINK_LIBS: &[&str] = &["advapi32", "bcrypt"];
 
