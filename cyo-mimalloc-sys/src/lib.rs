@@ -500,6 +500,7 @@ unsafe extern "C" {
     pub fn mi_usable_size(p: *const c_void) -> size_t;
     pub fn mi_good_size(size: size_t) -> size_t;
     pub fn mi_free_size(p: *mut c_void, size: size_t);
+    pub fn mi_free_size_aligned(p: *mut c_void, size: size_t, alignment: size_t);
     pub fn mi_free_small(p: *mut c_void);
     pub fn mi_free_small_nonnull(p: *mut c_void);
 }
