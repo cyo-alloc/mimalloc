@@ -78,11 +78,12 @@ pub type mi_arena_id_t = *mut c_void;
 ///   Use the environment variable or the build-time default instead.
 /// - **at exit**: when the process ends.
 ///
-/// In the environment, an option measured in KiB accepts a `K`, `M`, `G` or `T`
-/// suffix, as in `MIMALLOC_ARENA_RESERVE=4GiB`. Through `mi_option_set` and
-/// `MI_DEFAULT_*`, the value is a plain number of KiB. `mi_option_get_size`
-/// returns the value in bytes. A boolean option accepts `1`/`0`,
-/// `true`/`false`, `on`/`off` and `yes`/`no`.
+/// In the environment, an option measured in KiB or bytes accepts a `K`, `M`,
+/// `G` or `T` suffix, as in `MIMALLOC_ARENA_RESERVE=4GiB`. Through
+/// `mi_option_set` and `MI_DEFAULT_*`, the value is a plain number in the unit
+/// that the option's entry names. `mi_option_get_size` returns the value in
+/// bytes. A boolean option accepts `1`/`0`, `true`/`false`, `on`/`off` and
+/// `yes`/`no`.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum mi_option_t {
@@ -212,12 +213,13 @@ pub enum mi_option_t {
     /// does not enable.
     mi_option_guarded_max = 30,
     /// Whether guarded allocation places each block directly against its guard
-    /// page.
+    /// page, even if that leaves the block unaligned.
     ///
     /// It only has an effect in a build with `MI_GUARDED`, which this crate
     /// does not enable.
-    mi_option_guarded_precise = 31,
-    /// The rate N at which guarded allocation guards 1 in N allocations.
+    mi_option_unsafe_guarded_precise = 31,
+    /// The number of requested bytes, N, after which guarded allocation guards
+    /// about one allocation, or 0 to guard none.
     ///
     /// It only has an effect in a build with `MI_GUARDED`, which this crate
     /// does not enable.
@@ -236,7 +238,8 @@ pub enum mi_option_t {
     ///
     /// -1 never reclaims it. 0 reclaims it only into the thread that owned it,
     /// and 1 reclaims it into any thread. The default is 0. mimalloc reads it
-    /// per thread and on use.
+    /// when it creates a heap, so a change applies to heaps created
+    /// afterwards.
     mi_option_page_reclaim_on_free = 35,
     /// The number of empty pages that each thread keeps in its free queues, or
     /// -1 to never abandon pages.
@@ -278,8 +281,8 @@ pub enum mi_option_t {
     /// Whether mimalloc uses transparent huge pages (THP).
     ///
     /// 0 disables THP for the whole process, and 1 allows it. 2 allows it and
-    /// raises `mi_option_minimal_purge_size` to 2 MiB, so that purging does not
-    /// split huge pages. The default is 2. `MI_DEFAULT_ALLOW_THP` sets the
+    /// raises `mi_option_arena_purge_min_size` to 2 MiB, so that purging does
+    /// not split huge pages. The default is 2. `MI_DEFAULT_ALLOW_THP` sets the
     /// default at build time. mimalloc disables THP for the process at startup,
     /// and reads the option on use to decide whether to ask for huge pages.
     mi_option_allow_thp = 43,
@@ -287,7 +290,10 @@ pub enum mi_option_t {
     ///
     /// 0 picks 64 KiB, or 2 MiB when THP is available and
     /// `mi_option_allow_thp` is 2. The default is 0. mimalloc reads it on use.
-    mi_option_minimal_purge_size = 44,
+    ///
+    /// mimalloc also reads `MIMALLOC_MINIMAL_PURGE_SIZE` if
+    /// `MIMALLOC_ARENA_PURGE_MIN_SIZE` is not set.
+    mi_option_arena_purge_min_size = 44,
     /// The size, in KiB, of the largest object that mimalloc allocates from an
     /// arena.
     ///
@@ -303,9 +309,46 @@ pub enum mi_option_t {
     /// Whether mimalloc merges a thread heap's statistics into its parent heap
     /// on every collection.
     ///
-    /// The default is 1. `MI_DEFAULT_COLLECT_MERGES_STATS` sets the default at
-    /// build time. mimalloc reads it on use.
-    mi_option_collect_merges_stats = 47,
+    /// The default is 1. `MI_DEFAULT_STATS_MERGE_ON_COLLECT` sets the default
+    /// at build time. mimalloc reads it on use.
+    mi_option_stats_merge_on_collect = 47,
+    /// The number of bytes allocated between two snapshots of the built-in heap
+    /// profiler, or 0 for no snapshots on this count.
+    ///
+    /// mimalloc starts the built-in profiler at startup if the environment
+    /// variable `MIMALLOC_PROFILE` holds a base file name for the snapshots.
+    /// The default is 1 GiB. mimalloc reads it at startup.
+    mi_option_profile_alloc_interval = 48,
+    /// The growth in bytes in use after which the built-in heap profiler takes
+    /// a snapshot, or 0 for no snapshots on this count.
+    ///
+    /// The default is 0. mimalloc reads it at startup.
+    mi_option_profile_inuse_interval = 49,
+    /// The number of seconds between two snapshots of the built-in heap
+    /// profiler, or 0 for no snapshots on time.
+    ///
+    /// mimalloc checks the time when it samples an allocation. The default is
+    /// 0. mimalloc reads it at startup.
+    mi_option_profile_time_interval = 50,
+    /// The sample rate of the built-in heap profiler, in bytes: it samples
+    /// about one allocation per this many allocated bytes.
+    ///
+    /// The default is 512 KiB. mimalloc reads it at startup.
+    mi_option_profile_sample_rate = 51,
+    /// The number of bytes that a thread heap allocates and frees before
+    /// mimalloc merges its statistics into its parent heap, or 0 to not merge
+    /// on this count.
+    ///
+    /// The default is 4 MiB. `MI_DEFAULT_STATS_MERGE_THRESHOLD` sets the
+    /// default at build time. mimalloc reads it on use.
+    mi_option_stats_merge_threshold = 52,
+    /// The size, in KiB, from which mimalloc purges a free range of an arena
+    /// immediately, instead of after `mi_option_purge_delay`.
+    ///
+    /// The default is 32 MiB on a 64-bit target.
+    /// `MI_DEFAULT_ARENA_PURGE_IMMEDIATE_SIZE` sets the default at build time.
+    /// mimalloc reads it on use.
+    mi_option_arena_purge_immediate_size = 53,
 }
 
 // ── Heap area (for visiting blocks) ─────────────────────────────────────────
@@ -350,7 +393,7 @@ pub type mi_profiler_on_alloc_fun = unsafe extern "C" fn(
     requested_size: size_t,
     bytes_sample_rate: size_t,
     bytes_since_last_sample: u64,
-    heap: *const mi_heap_t,
+    heap: *mut mi_heap_t,
 ) -> size_t;
 /// A function that mimalloc calls when it reallocates a sampled allocation in
 /// place.
@@ -359,15 +402,20 @@ pub type mi_profiler_on_realloc_inplace_fun = unsafe extern "C" fn(
     profiler_data: *mut mi_profiler_sample_data_t,
     ptr: *mut c_void,
     old_size: size_t,
-    heap: *const mi_heap_t,
+    heap: *mut mi_heap_t,
 ) -> size_t;
 /// A function that mimalloc calls when a sampled allocation is freed.
 pub type mi_profiler_on_free_fun = unsafe extern "C" fn(
     profiler: *mut mi_profiler_t,
     profiler_data: *mut mi_profiler_sample_data_t,
     ptr: *mut c_void,
-    heap: *const mi_heap_t,
+    heap: *mut mi_heap_t,
 );
+/// A function that mimalloc calls when you take a snapshot of a profile with
+/// `mi_profiler_snapshot`.
+///
+/// mimalloc calls it on one thread at a time.
+pub type mi_profiler_on_snapshot_fun = unsafe extern "C" fn(profiler: *mut mi_profiler_t);
 /// A function that mimalloc calls for each area of a heap, and for each
 /// block when you ask it to visit blocks.
 ///
@@ -420,8 +468,11 @@ pub struct mi_profiler_t {
     /// possibly from several threads at once.
     pub on_free: Option<mi_profiler_on_free_fun>,
     /// The function that mimalloc calls when it reallocates a sampled
-    /// allocation in place. mimalloc v3.5 does not call it yet.
+    /// allocation in place. mimalloc v3.6 does not call it yet.
     pub on_realloc_inplace: Option<mi_profiler_on_realloc_inplace_fun>,
+    /// The function that mimalloc calls when you take a snapshot with
+    /// `mi_profiler_snapshot`.
+    pub on_snapshot: Option<mi_profiler_on_snapshot_fun>,
 }
 
 // ── Standard malloc interface ───────────────────────────────────────────────
@@ -449,6 +500,7 @@ unsafe extern "C" {
     pub fn mi_usable_size(p: *const c_void) -> size_t;
     pub fn mi_good_size(size: size_t) -> size_t;
     pub fn mi_free_size(p: *mut c_void, size: size_t);
+    pub fn mi_free_size_aligned(p: *mut c_void, size: size_t, alignment: size_t);
     pub fn mi_free_small(p: *mut c_void);
     pub fn mi_free_small_nonnull(p: *mut c_void);
 }
@@ -565,6 +617,15 @@ unsafe extern "C" {
     pub fn mi_profile(profiler: *mut mi_profiler_t) -> bool;
     pub fn mi_profiler_start(profiler: *mut mi_profiler_t) -> bool;
     pub fn mi_profiler_stop(profiler: *mut mi_profiler_t) -> bool;
+    pub fn mi_profiler_snapshot(profiler: *mut mi_profiler_t);
+    pub fn mi_pprof_profiler_new(
+        initial_threshold: size_t,
+        base_file_name: *const c_char,
+        alloc_interval_size: size_t,
+        inuse_interval_size: size_t,
+        time_interval_secs: size_t,
+    ) -> *mut mi_profiler_t;
+    pub fn mi_pprof_profiler_delete(profiler: *mut mi_profiler_t);
 }
 
 // ── POSIX-compatible ────────────────────────────────────────────────────────

@@ -43,7 +43,7 @@ pub struct ProcessInfo {
 
 impl MiMalloc {
     /// Returns the mimalloc version as `major * 10000 + minor * 100 + patch`,
-    /// for example 30503 for v3.5.3.
+    /// for example 30601 for v3.6.1.
     #[inline]
     pub fn version() -> i32 {
         // SAFETY: `mi_version` has no preconditions.

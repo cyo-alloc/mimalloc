@@ -109,9 +109,8 @@ fn main() {
         println!("cargo:rustc-link-lib=atomic");
     }
 
-    // Windows: the sources call into advapi32 to enable large pages, and
-    // mimalloc declares none of the import libraries it needs. See
-    // windows_link_libs.rs.
+    // Windows: mimalloc declares the import libraries it needs only in pragmas
+    // that MSVC alone reads. See windows_link_libs.rs.
     for lib in windows_link_libs(&target.os) {
         println!("cargo:rustc-link-lib={lib}");
     }
