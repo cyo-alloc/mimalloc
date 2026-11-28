@@ -3,7 +3,7 @@ members = ["cyo-mimalloc-sys", "cyo-mimalloc"]
 resolver = "3"
 
 [workspace.package]
-version = "0.0.1"
+version = "0.0.2"
 edition = "2024"
 rust-version = "1.97.1"
 license = "Apache-2.0"
@@ -12,6 +12,6 @@ authors = ["Tip ten Brink <tip@tenbrinkmeijs.com>"]
 keywords = ["allocator", "mimalloc", "memory"]
 
 [workspace.dependencies]
-cyo-mimalloc = { path = "cyo-mimalloc", version = "0.0.1" }
-cyo-mimalloc-sys = { path = "cyo-mimalloc-sys", version = "0.0.1" }
+cyo-mimalloc = { path = "cyo-mimalloc", version = "0.0.2" }
+cyo-mimalloc-sys = { path = "cyo-mimalloc-sys", version = "0.0.2" }
 cc = "1.4.6"
