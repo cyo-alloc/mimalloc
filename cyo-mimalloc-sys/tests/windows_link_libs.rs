@@ -69,7 +69,7 @@ fn the_large_page_imports_are_still_found() {
     let sources = windows_sources();
     for symbol in [
         "OpenProcessToken",
-        "LookupPrivilegeValue",
+        "LookupPrivilegeValueW",
         "AdjustTokenPrivileges",
     ] {
         assert!(
@@ -85,7 +85,7 @@ fn the_large_page_imports_are_still_found() {
 #[test]
 fn dynamically_loaded_names_are_not_counted_as_calls() {
     let sources = windows_sources();
-    assert!(!calls(&sources, "BCryptGenRandom"));
+    assert!(!calls(&sources, "ProcessPrng"));
     assert!(!calls(&sources, "GetProcessMemoryInfo"));
 }
 

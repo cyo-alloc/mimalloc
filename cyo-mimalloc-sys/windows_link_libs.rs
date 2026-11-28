@@ -5,21 +5,24 @@
 
 /// The import libraries to link when building for a Windows target.
 ///
-/// mimalloc does not declare these itself. Its one `#pragma comment(lib, ..)`,
-/// in `prim/windows/prim.c`, is in the `MI_USE_RTLGENRANDOM` branch, which
-/// this crate does not compile. Only MSVC reads such a pragma in any case.
-/// Without these libraries, the final link of a binary that uses this crate
-/// fails with unresolved externals.
+/// mimalloc names its libraries only in `#pragma comment(lib, ..)` lines in
+/// `prim/windows/prim.c`, which only MSVC reads. Without these libraries, the
+/// final link of a binary that uses this crate fails with unresolved externals.
+///
+/// A desktop build calls advapi32 for large pages and for `RtlGenRandom`. A
+/// UWP or Xbox build calls `BCryptGenRandom` from bcrypt instead. The linker
+/// adds no import of a library whose functions the binary does not call, so
+/// linking bcrypt costs a desktop binary nothing.
 #[allow(dead_code)]
-const WINDOWS_LINK_LIBS: &[&str] = &["advapi32"];
+const WINDOWS_LINK_LIBS: &[&str] = &["advapi32", "bcrypt"];
 
 /// Win32 functions that the vendored sources may call, each with the import
 /// library that contains it.
 ///
 /// A function that mimalloc resolves with `GetProcAddress` needs no import
 /// library, so `WINDOWS_LINK_LIBS` leaves its library out. Examples are
-/// `BCryptGenRandom` from bcrypt, `GetProcessMemoryInfo` from psapi, and some
-/// NUMA and large-page functions. The test checks each entry against the
+/// `ProcessPrng` from bcryptprimitives, `GetProcessMemoryInfo` from psapi, and
+/// some NUMA and large-page functions. The test checks each entry against the
 /// sources. If an upstream update starts to call one of these functions
 /// directly, the test fails until you add its library to `WINDOWS_LINK_LIBS`.
 #[allow(dead_code)]
@@ -35,6 +38,7 @@ const WINDOWS_IMPORTS: &[(&str, &str)] = &[
     ("RtlGenRandom", "advapi32"),
     ("SystemFunction036", "advapi32"),
     ("BCryptGenRandom", "bcrypt"),
+    ("ProcessPrng", "bcryptprimitives"),
     ("EnumProcessModules", "psapi"),
     ("GetProcessMemoryInfo", "psapi"),
     ("SHGetKnownFolderPath", "shell32"),
