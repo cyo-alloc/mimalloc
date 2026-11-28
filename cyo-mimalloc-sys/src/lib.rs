@@ -212,12 +212,6 @@ pub enum mi_option_t {
     /// It only has an effect in a build with `MI_GUARDED`, which this crate
     /// does not enable.
     mi_option_guarded_max = 30,
-    /// Whether guarded allocation places each block directly against its guard
-    /// page, even if that leaves the block unaligned.
-    ///
-    /// It only has an effect in a build with `MI_GUARDED`, which this crate
-    /// does not enable.
-    mi_option_unsafe_guarded_precise = 31,
     /// The number of requested bytes, N, after which guarded allocation guards
     /// about one allocation, or 0 to guard none.
     ///
@@ -316,8 +310,9 @@ pub enum mi_option_t {
     /// profiler, or 0 for no snapshots on this count.
     ///
     /// mimalloc starts the built-in profiler at startup if the environment
-    /// variable `MIMALLOC_PROFILE` holds a base file name for the snapshots.
-    /// The default is 1 GiB. mimalloc reads it at startup.
+    /// variable `MIMALLOC_PROFILE` holds a base file name for the snapshots. It
+    /// ignores the variable in a build with `MI_SECURE` above 0 or
+    /// `MI_SECURE_ENV=1`, and in an elevated process. The default is 1 GiB. mimalloc reads it at startup.
     mi_option_profile_alloc_interval = 48,
     /// The growth in bytes in use after which the built-in heap profiler takes
     /// a snapshot, or 0 for no snapshots on this count.
@@ -349,6 +344,12 @@ pub enum mi_option_t {
     /// `MI_DEFAULT_ARENA_PURGE_IMMEDIATE_SIZE` sets the default at build time.
     /// mimalloc reads it on use.
     mi_option_arena_purge_immediate_size = 53,
+    /// Whether mimalloc uses memory tagging (MTE) where the hardware supports
+    /// it.
+    ///
+    /// It only has an effect in a build with `MI_MTE`, which this crate does
+    /// not enable.
+    mi_option_mte = 54,
 }
 
 // ── Heap area (for visiting blocks) ─────────────────────────────────────────
@@ -468,7 +469,7 @@ pub struct mi_profiler_t {
     /// possibly from several threads at once.
     pub on_free: Option<mi_profiler_on_free_fun>,
     /// The function that mimalloc calls when it reallocates a sampled
-    /// allocation in place. mimalloc v3.6 does not call it yet.
+    /// allocation in place. mimalloc v3.7 does not call it yet.
     pub on_realloc_inplace: Option<mi_profiler_on_realloc_inplace_fun>,
     /// The function that mimalloc calls when you take a snapshot with
     /// `mi_profiler_snapshot`.

@@ -33,7 +33,8 @@
 //!
 //! | Variable | Values | Effect |
 //! |---|---|---|
-//! | `MI_SECURE` | 0 to 4 (default 0) | Secure mode. Higher levels add more protections, such as guard pages, encoded free lists, randomized allocation and double-free detection. Each protection costs some speed. |
+//! | `MI_SECURE` | 0 to 5 (default 0) | Secure mode. Each level adds protections against heap corruption, and each protection costs some speed. See [Secure mode](#secure-mode). |
+//! | `MI_SECURE_ENV` | 0 or 1 (default 1 if `MI_SECURE` is 1 or higher, else 0) | 1 makes mimalloc ignore most [environment variables](#environment-variables). |
 //! | `MI_DEBUG` | 0 to 3 (default 0) | Internal assertions (1), plus consistency checks (2), plus expensive checks (3). |
 //! | `MI_NO_THP` | 0 or 1 (default 0) | 1 compiles out mimalloc's requests for transparent huge pages. To decide at runtime instead, use the `allow_thp` option. |
 //! | `CYO_MIMALLOC_TLS_MODEL` | `initial-exec` (default), `local-dynamic`, `global-dynamic`, `local-exec` | How mimalloc finds its thread-local state. `initial-exec` is the fastest. A shared library that is loaded with `dlopen`, such as a Python extension, needs `local-dynamic`. A build for MSVC checks the value but does not use it. |
@@ -60,6 +61,24 @@
 //! [`MiMalloc::option_set`], because both affect the whole program. For memory
 //! of its own, a library can use a [`heap::Heap`], optionally in an exclusive
 //! arena from [`heap::reserve_os_memory`].
+//!
+//! ## Secure mode
+//!
+//! Each level of `MI_SECURE` includes the protections of the levels below it.
+//! mimalloc's own documentation names some levels, which this crate does not
+//! accept: `BASIC` is 1, `CHECKED` is 2, `ON` is 4 and `FULL` is 5.
+//!
+//! | Level | Adds |
+//! |---|---|
+//! | 1 | Guard pages around mimalloc's metadata, random addresses for arenas, and encoded free lists. mimalloc detects a double free when it allocates the block again or frees its page, and aborts when it finds corrupted metadata. |
+//! | 2 | A check that each freed pointer belongs to mimalloc, stronger free-list encoding, and random allocation order within a page. |
+//! | 3 | Zeroing of the first 1 KiB of each freed block, and a slower double-free check for frees on the owning thread. |
+//! | 4 | Padding after each block, which detects buffer overflows and a double free at the moment it happens. mimalloc also delays the reuse of freed blocks, and decommits memory with `mprotect`. |
+//! | 5 | A guard page after each mimalloc page, and byte-precise overflow checks. This level is slow. |
+//!
+//! A build with `MI_SECURE` set to 1 or higher also ignores most environment
+//! variables, unless it sets `MI_SECURE_ENV=0`. See
+//! [Environment variables](#environment-variables).
 //!
 //! # Options
 //!
@@ -103,6 +122,19 @@
 //! overrides the build-time default. Sizes accept a unit here:
 //! `MIMALLOC_ARENA_RESERVE=4GiB`. Set `MIMALLOC_VERBOSE=1` to print every
 //! option's value at startup.
+//!
+//! mimalloc ignores some or all of these variables in three cases:
+//!
+//! - In a build with `MI_SECURE_ENV=1`, it reads only `MIMALLOC_SHOW_STATS`,
+//!   `MIMALLOC_VERBOSE`, `MIMALLOC_SHOW_ERRORS` and `MIMALLOC_ALLOW_THP`.
+//!   `MI_SECURE_ENV` is 1 by default when `MI_SECURE` is 1 or higher.
+//! - In a build with `MI_SECURE` at 1 or higher and `MI_SECURE_ENV=0`, it
+//!   ignores `MIMALLOC_DESTROY_ON_EXIT`. On an OS with guard pages, it also
+//!   ignores `MIMALLOC_ALLOW_LARGE_OS_PAGES` and
+//!   `MIMALLOC_RESERVE_HUGE_OS_PAGES`.
+//! - In a setuid or setgid process on Unix, it reads none of them.
+//!
+//! Build-time defaults and calls from code still apply in all three cases.
 //!
 //! ## From code
 //!
