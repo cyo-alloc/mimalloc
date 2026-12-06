@@ -1,5 +1,5 @@
 # Prepares releases and checks the changelog, from touchgate's
-# examples/touchgate.yml at v0.3.0.
+# examples/touchgate.yml at v0.4.0.
 #
 # - Started by hand with a version, it prepares the release and opens a pull
 #   request, for a default branch that takes changes only through pull
@@ -43,7 +43,7 @@ jobs:
       contents: write # to push the release branch
       pull-requests: write # to open the pull request
     steps:
-      - uses: borink-org/touchgate/install@535fb730cb153a9453abff103fe2430e45af14c0 # v0.3.0
+      - uses: borink-org/touchgate/install@69b504137e7ca0aba4abb8294f1cde38423c283b # v0.4.0
       # The credentials stay, to push the release branch. They can do no more
       # than anyone who can start this workflow.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
@@ -68,7 +68,7 @@ jobs:
     permissions:
       contents: read # to check out the history
     steps:
-      - uses: borink-org/touchgate/install@535fb730cb153a9453abff103fe2430e45af14c0 # v0.3.0
+      - uses: borink-org/touchgate/install@69b504137e7ca0aba4abb8294f1cde38423c283b # v0.4.0
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
