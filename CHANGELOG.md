@@ -2,7 +2,7 @@
 
 Before 0.1, any release can break the API.
 
-## Unreleased
+## 0.0.3 - 2026-12-06
 
 ### Changed
 
