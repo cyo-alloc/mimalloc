@@ -1,5 +1,5 @@
 # The release of cyo-mimalloc-sys and cyo-mimalloc to crates.io, from
-# touchgate's examples/crates-release.yml at v0.3.0. The copy on `publish` is
+# touchgate's examples/crates-release.yml at v0.4.0. The copy on `publish` is
 # the one that runs; keep this copy the same.
 #
 # crates.io trusts this file in the `release` environment. Each step that
@@ -34,7 +34,7 @@ jobs:
     permissions:
       contents: read # to fetch the default branch
     steps:
-      - uses: borink-org/touchgate/install@535fb730cb153a9453abff103fe2430e45af14c0 # v0.3.0
+      - uses: borink-org/touchgate/install@69b504137e7ca0aba4abb8294f1cde38423c283b # v0.4.0
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -58,7 +58,7 @@ jobs:
     permissions:
       contents: read # to check out the release
     steps:
-      - uses: borink-org/touchgate/install@535fb730cb153a9453abff103fe2430e45af14c0 # v0.3.0
+      - uses: borink-org/touchgate/install@69b504137e7ca0aba4abb8294f1cde38423c283b # v0.4.0
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.verify.outputs.commit }}
@@ -76,7 +76,7 @@ jobs:
     permissions:
       checks: read # to read the release commit's check runs
     steps:
-      - uses: borink-org/touchgate/install@535fb730cb153a9453abff103fe2430e45af14c0 # v0.3.0
+      - uses: borink-org/touchgate/install@69b504137e7ca0aba4abb8294f1cde38423c283b # v0.4.0
       - run: touchgate wait-for-checks
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,7 +95,7 @@ jobs:
       contents: read # to check out the release
       id-token: write # for crates.io trusted publishing
     steps:
-      - uses: borink-org/touchgate/install@535fb730cb153a9453abff103fe2430e45af14c0 # v0.3.0
+      - uses: borink-org/touchgate/install@69b504137e7ca0aba4abb8294f1cde38423c283b # v0.4.0
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.verify.outputs.commit }}
@@ -118,7 +118,7 @@ jobs:
     permissions:
       contents: write # to create the tag and the release
     steps:
-      - uses: borink-org/touchgate/install@535fb730cb153a9453abff103fe2430e45af14c0 # v0.3.0
+      - uses: borink-org/touchgate/install@69b504137e7ca0aba4abb8294f1cde38423c283b # v0.4.0
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.verify.outputs.commit }}
